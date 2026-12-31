@@ -1,8 +1,10 @@
 #pragma once
 
+#include <boost/algorithm/string.hpp>
 #include <boost/property_tree/ini_parser.hpp>
 #include <boost/property_tree/ptree.hpp>
 
+#include <concepts>
 #include <filesystem>
 #include <format>
 #include <iostream>
@@ -10,6 +12,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace pt = boost::property_tree;
 namespace fs = std::filesystem;
@@ -122,5 +125,25 @@ public:
 
   const auto &get_config() const { return this->config; }
 };
+
+using words_t = std::vector<std::string>;
+
+template <typename T>
+concept configField = std::is_same_v<T, bool> || std::is_same_v<T, int> ||
+                      std::is_same_v<T, double> || std::is_same_v<T, words_t>;
+
+template <configField T>
+inline T resolve_field_value(const pt::ptree &config, const std::string &name) {
+  if (!config.get_child_optional(name))
+    throw std::invalid_argument(std::format("no such field '{}'", name));
+  if constexpr (std::is_same_v<T, words_t>) {
+    words_t parts;
+    boost::algorithm::split(parts, config.get<std::string>(name),
+                            boost::is_any_of(","));
+    return parts;
+  } else {
+    return config.get<T>(name);
+  }
+}
 
 } // namespace morning::vibe
