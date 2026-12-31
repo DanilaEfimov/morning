@@ -42,3 +42,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     message(STATUS "build type: ${CMAKE_BUILD_TYPE}")
     add_compile_definitions(DEBUG)
 endif()
+
+find_package(Boost REQUIRED)
+
+target_link_libraries(vibe PRIVATE Boost::headers)
